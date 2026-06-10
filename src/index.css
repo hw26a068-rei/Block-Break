@@ -1,0 +1,7 @@
+@import url('https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=Inter:wght@400;500;700;900&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-dot: "DotGothic16", sans-serif;
+  --font-arcade: "Press Start 2P", monospace;
+}

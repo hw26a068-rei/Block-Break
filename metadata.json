@@ -1,0 +1,6 @@
+{
+  "name": "Retro Brick Breaker",
+  "description": "An immersive, arcade-style retro brick breaker game with a high-fidelity Web Audio API synth, CRT neon graphics, progressive stages, and classic power-ups.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
