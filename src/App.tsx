@@ -752,7 +752,7 @@ export default function App() {
                       パドルの横幅が一時的に狭まるバッドステータス。ボールの落下リスクが増えるため、集中した超精密な操作が必要となります。
                     </p>
                     <p className="text-[10px] text-orange-400 font-bold mt-1">
-                      ⌛ 効果：永続（『パドル拡大』アイテムを獲得するまで）
+                      ⌛ 効果時間：約 7.5 秒 (450フレーム)
                     </p>
                   </div>
                 </div>

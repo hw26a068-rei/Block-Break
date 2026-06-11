@@ -258,12 +258,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     sticky: boolean;
     shield: boolean;
     fireball: number;
+    shrink: number;
   }>({
     expand: 0,
     laser: 0,
     sticky: false,
     shield: false,
-    fireball: 0
+    fireball: 0,
+    shrink: 0,
   });
 
   const activeEffectsRef = useRef({
@@ -271,7 +273,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     laser: 0,
     sticky: false,
     shield: false,
-    fireball: 0
+    fireball: 0,
+    shrink: 0,
   });
 
   // Track if any ball is currently stuck on the paddle
@@ -333,7 +336,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       laser: 0,
       sticky: false,
       shield: false,
-      fireball: 0
+      fireball: 0,
+      shrink: 0,
     };
     setActivePowerUps({ ...activeEffectsRef.current });
   };
@@ -628,11 +632,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
       case PowerUpType.EXPAND:
         activeEffectsRef.current.expand = 450; // ~7.5 seconds
+        activeEffectsRef.current.shrink = 0;   // overrides shrink
         paddleRef.current.width = 170;
         break;
 
       case PowerUpType.SHRINK:
-        activeEffectsRef.current.expand = 0; // overrides expand
+        activeEffectsRef.current.shrink = 450; // ~7.5 seconds
+        activeEffectsRef.current.expand = 0;   // overrides expand
         paddleRef.current.width = 80;
         break;
 
@@ -750,6 +756,17 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         activeEffectsRef.current.expand--;
         const currentSec = Math.ceil(activeEffectsRef.current.expand / 60);
         if (activeEffectsRef.current.expand <= 0) {
+          paddle.width = 120; // Revert standard paddle width
+          needsStateUpdate = true;
+        } else if (prevSec !== currentSec) {
+          needsStateUpdate = true;
+        }
+      }
+      if (activeEffectsRef.current.shrink > 0) {
+        const prevSec = Math.ceil(activeEffectsRef.current.shrink / 60);
+        activeEffectsRef.current.shrink--;
+        const currentSec = Math.ceil(activeEffectsRef.current.shrink / 60);
+        if (activeEffectsRef.current.shrink <= 0) {
           paddle.width = 120; // Revert standard paddle width
           needsStateUpdate = true;
         } else if (prevSec !== currentSec) {
@@ -1443,6 +1460,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             <div className="flex items-center gap-2 bg-emerald-500/10 backdrop-blur-md border border-emerald-500/20 px-3 py-1.5 rounded-xl text-[10px] text-emerald-300 animate-pulse shadow-md">
               <Zap size={11} className="text-emerald-400" />
               <span>パドル拡大 (WIDE PADDLE): {Math.ceil(activePowerUps.expand / 60)}s</span>
+            </div>
+          )}
+          {activePowerUps.shrink > 0 && (
+            <div className="flex items-center gap-2 bg-red-500/10 backdrop-blur-md border border-red-500/20 px-3 py-1.5 rounded-xl text-[10px] text-red-300 animate-pulse shadow-md">
+              <Zap size={11} className="text-red-400" />
+              <span>パドル縮小 (NARROW PADDLE): {Math.ceil(activePowerUps.shrink / 60)}s</span>
             </div>
           )}
           {activePowerUps.laser > 0 && (
