@@ -18,7 +18,7 @@ import {
 } from '../types';
 import { getBrickTypeAndHits } from '../data/stages';
 import { audio } from '../utils/audio';
-import { Play, Pause, Zap, Flame, ShieldAlert, Award, Volume2, VolumeX, Eye, HelpCircle } from 'lucide-react';
+import { Play, Pause, Zap, Flame, ShieldAlert, Award, Volume2, VolumeX, Eye, HelpCircle, RefreshCw, Home } from 'lucide-react';
 
 interface GameCanvasProps {
   stage: Stage;
@@ -590,29 +590,33 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       case PowerUpType.MULTI_BALL:
         // Duplicate existing balls or supply replacement ball
         const newBalls: Ball[] = [];
-        ballsRef.current.forEach((b) => {
-          // Add 2 extra diverging balls
-          newBalls.push(
-            {
-              id: `b-extra-${Math.random()}`,
-              x: b.x,
-              y: b.y,
-              dx: b.dx * Math.cos(0.4) - b.dy * Math.sin(0.4),
-              dy: b.dx * Math.sin(0.4) + b.dy * Math.cos(0.4),
-              radius: b.radius,
-              speed: b.speed,
-            },
-            {
-              id: `b-extra-${Math.random()}`,
-              x: b.x,
-              y: b.y,
-              dx: b.dx * Math.cos(-0.4) - b.dy * Math.sin(-0.4),
-              dy: b.dx * Math.sin(-0.4) + b.dy * Math.cos(-0.4),
-              radius: b.radius,
-              speed: b.speed,
-            }
-          );
-        });
+        const MAX_BALLS = 16; // Safety cap to avoid extreme exponential performance lag and glitching
+        if (ballsRef.current.length < MAX_BALLS) {
+          ballsRef.current.forEach((b) => {
+            if (ballsRef.current.length + newBalls.length >= MAX_BALLS) return;
+            // Add 2 extra diverging balls
+            newBalls.push(
+              {
+                id: `b-extra-${Math.random()}`,
+                x: b.x,
+                y: b.y,
+                dx: b.dx * Math.cos(0.4) - b.dy * Math.sin(0.4),
+                dy: b.dx * Math.sin(0.4) + b.dy * Math.cos(0.4),
+                radius: b.radius,
+                speed: b.speed,
+              },
+              {
+                id: `b-extra-${Math.random()}`,
+                x: b.x,
+                y: b.y,
+                dx: b.dx * Math.cos(-0.4) - b.dy * Math.sin(-0.4),
+                dy: b.dx * Math.sin(-0.4) + b.dy * Math.cos(-0.4),
+                radius: b.radius,
+                speed: b.speed,
+              }
+            );
+          });
+        }
 
         if (ballsRef.current.length === 0) {
           // Safe guard spawns single immediately
@@ -635,11 +639,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       case PowerUpType.SLOW:
         ballsRef.current.forEach((b) => {
           b.speed = Math.max(3.0, b.speed - 1.2);
-          // Scale speeds vector
+          // Scale speeds vector safely
           const magnitude = Math.hypot(b.dx, b.dy);
-          if (magnitude > 0) {
+          if (magnitude > 0.001) {
             b.dx = (b.dx / magnitude) * b.speed;
             b.dy = (b.dy / magnitude) * b.speed;
+          } else {
+            b.dx = 0;
+            b.dy = -b.speed;
           }
         });
         break;
@@ -648,9 +655,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         ballsRef.current.forEach((b) => {
           b.speed = Math.min(9.5, b.speed + 1.2);
           const magnitude = Math.hypot(b.dx, b.dy);
-          if (magnitude > 0) {
+          if (magnitude > 0.001) {
             b.dx = (b.dx / magnitude) * b.speed;
             b.dy = (b.dy / magnitude) * b.speed;
+          } else {
+            b.dx = 0;
+            b.dy = -b.speed;
           }
         });
         break;
@@ -734,18 +744,30 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       }
 
       // 2. Handle active timed effects depletion
+      let needsStateUpdate = false;
       if (activeEffectsRef.current.expand > 0) {
+        const prevSec = Math.ceil(activeEffectsRef.current.expand / 60);
         activeEffectsRef.current.expand--;
+        const currentSec = Math.ceil(activeEffectsRef.current.expand / 60);
         if (activeEffectsRef.current.expand <= 0) {
           paddle.width = 120; // Revert standard paddle width
-          setActivePowerUps(prev => ({ ...prev, expand: 0 }));
+          needsStateUpdate = true;
+        } else if (prevSec !== currentSec) {
+          needsStateUpdate = true;
         }
       }
       if (activeEffectsRef.current.laser > 0) {
+        const prevSec = Math.ceil(activeEffectsRef.current.laser / 60);
         activeEffectsRef.current.laser--;
+        const currentSec = Math.ceil(activeEffectsRef.current.laser / 60);
         if (activeEffectsRef.current.laser <= 0) {
-          setActivePowerUps(prev => ({ ...prev, laser: 0 }));
+          needsStateUpdate = true;
+        } else if (prevSec !== currentSec) {
+          needsStateUpdate = true;
         }
+      }
+      if (needsStateUpdate) {
+        setActivePowerUps({ ...activeEffectsRef.current });
       }
 
       // Decrement laser gun trigger timer
@@ -1280,13 +1302,32 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         : '255, 255, 255';
     };
 
-    initStage();
+    // Only initialize the stage elements if none are currently loaded.
+    // This prevents the pausing, resuming, or score-updates from resetting block states
+    if (bricksRef.current.length === 0) {
+      initStage();
+    }
     gameLoop();
 
     return () => {
       cancelAnimationFrame(animationFrameId);
     };
   }, [stage, gameState]);
+
+  // Re-start and Reset current stage completely
+  const handleRestart = () => {
+    audio.playPaddleHit();
+    setScore(0);
+    setLives(3);
+    setGameState(GameState.PLAYING);
+    initStage();
+  };
+
+  // Exit game and go back to home screen
+  const handleGoHome = () => {
+    audio.playPaddleHit();
+    setGameState(GameState.START);
+  };
 
   // Handle manual game pause toggling
   const handleTogglePause = () => {
@@ -1326,15 +1367,35 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <button
+            onClick={handleGoHome}
+            id="go-home-btn"
+            className="flex items-center gap-1 py-1.5 px-2 sm:px-3 bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 hover:text-white rounded-xl text-[10px] sm:text-xs font-sans font-semibold transition cursor-pointer"
+            title="ホームに戻る"
+          >
+            <Home size={12} className="text-zinc-400" />
+            <span>HOME</span>
+          </button>
+
+          <button
+            onClick={handleRestart}
+            id="restart-game-btn"
+            className="flex items-center gap-1 py-1.5 px-2 sm:px-3 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 hover:text-rose-100 rounded-xl text-[10px] sm:text-xs font-sans font-semibold transition cursor-pointer"
+            title="リスタートする"
+          >
+            <RefreshCw size={12} className="text-rose-400" />
+            <span>RESTART</span>
+          </button>
+
           {gameState === GameState.PLAYING && (
             <button
               onClick={handleTogglePause}
               id="pause-btn"
-              className="flex items-center gap-1.5 px-4 py-1.5 bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/20 text-purple-300 rounded-xl text-xs font-sans font-semibold transition cursor-pointer"
+              className="flex items-center gap-1 py-1.5 px-2 sm:px-3 bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/20 text-purple-300 rounded-xl text-[10px] sm:text-xs font-sans font-semibold transition cursor-pointer"
             >
-              <Pause size={14} />
-              <span>PAUSE (一時停止)</span>
+              <Pause size={12} />
+              <span>PAUSE</span>
             </button>
           )}
 
@@ -1342,10 +1403,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             <button
               onClick={handleTogglePause}
               id="resume-btn"
-              className="flex items-center gap-1.5 px-4 py-1.5 bg-teal-500/10 hover:bg-teal-500/20 border border-teal-500/20 text-teal-300 rounded-xl text-xs font-sans font-semibold transition animate-pulse cursor-pointer"
+              className="flex items-center gap-1 py-1.5 px-2 sm:px-3 bg-teal-500/10 hover:bg-teal-500/20 border border-teal-500/20 text-teal-300 rounded-xl text-[10px] sm:text-xs font-sans font-semibold transition animate-pulse cursor-pointer"
             >
-              <Play size={14} />
-              <span>RESUME (再開)</span>
+              <Play size={12} />
+              <span>RESUME</span>
             </button>
           )}
         </div>
@@ -1381,25 +1442,25 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           {activePowerUps.expand > 0 && (
             <div className="flex items-center gap-2 bg-emerald-500/10 backdrop-blur-md border border-emerald-500/20 px-3 py-1.5 rounded-xl text-[10px] text-emerald-300 animate-pulse shadow-md">
               <Zap size={11} className="text-emerald-400" />
-              <span>WIDE PADDLE: {Math.ceil(activePowerUps.expand / 60)}s</span>
+              <span>パドル拡大 (WIDE PADDLE): {Math.ceil(activePowerUps.expand / 60)}s</span>
             </div>
           )}
           {activePowerUps.laser > 0 && (
             <div className="flex items-center gap-2 bg-purple-500/10 backdrop-blur-md border border-purple-500/20 px-3 py-1.5 rounded-xl text-[10px] text-purple-300 animate-pulse shadow-md">
               <Zap size={11} className="text-purple-400" />
-              <span>LASER WEAPON: {Math.ceil(activePowerUps.laser / 60)}s</span>
+              <span>レーザー連射 (LASER WEAPON): {Math.ceil(activePowerUps.laser / 60)}s</span>
             </div>
           )}
           {activePowerUps.sticky && (
             <div className="flex items-center gap-2 bg-pink-500/10 backdrop-blur-md border border-pink-500/20 px-3 py-1.5 rounded-xl text-[10px] text-pink-300 shadow-md">
               <Flame size={11} className="text-pink-400" />
-              <span>SPRINGY PADDLE (スプリングパドル)</span>
+              <span>スプリングパドル (SPRINGY PADDLE): 永続</span>
             </div>
           )}
           {activePowerUps.shield && (
             <div className="flex items-center gap-2 bg-teal-500/10 backdrop-blur-md border border-teal-500/20 px-3 py-1.5 rounded-xl text-[10px] text-teal-300 shadow-md">
               <ShieldAlert size={11} className="text-teal-400" />
-              <span>BOTTOM SHIELD ACTIVE</span>
+              <span>ボトムシールド (SAFETY BARRIER): 1回のみ保護</span>
             </div>
           )}
         </div>

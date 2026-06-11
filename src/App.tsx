@@ -11,7 +11,7 @@ import { RetroCRT } from './components/RetroCRT';
 import { GameCanvas } from './components/GameCanvas';
 import { HighScores } from './components/HighScores';
 import { audio } from './utils/audio';
-import { Gamepad2, Award, RefreshCw, ChevronRight, Volume2, ShieldAlert, Heart, Star, Sparkles, BookOpen, X } from 'lucide-react';
+import { Gamepad2, Award, RefreshCw, ChevronRight, Volume2, ShieldAlert, Heart, Star, Sparkles, BookOpen, X, Home } from 'lucide-react';
 
 export default function App() {
   const [gameState, setGameState] = useState<GameState>(GameState.START);
@@ -64,8 +64,9 @@ export default function App() {
       setCurrentStageIndex((prev) => prev + 1);
       setGameState(GameState.PLAYING);
     } else {
-      // Victory / Finished all Stages!
-      setGameState(GameState.GAME_OVER);
+      // Victory / Finished all Stages! Automatically return to home screen
+      setGameState(GameState.START);
+      setCurrentStageIndex(0);
     }
   };
 
@@ -337,8 +338,17 @@ export default function App() {
                     id="next-stage-btn"
                     className="flex-1 py-3 bg-gradient-to-r from-blue-500 to-teal-500 hover:from-blue-400 hover:to-teal-400 text-white font-black text-xs rounded-2xl tracking-wider shadow-[0_4px_15px_rgba(20,184,166,0.25)] transition duration-300 flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <span>NEXT STAGE (次へ)</span>
-                    <ChevronRight size={14} />
+                    {currentStageIndex + 1 < STAGES.length ? (
+                      <>
+                        <span>NEXT STAGE (次へ)</span>
+                        <ChevronRight size={14} />
+                      </>
+                    ) : (
+                      <>
+                        <span>ALL STAGES CLEAR (ホームへ)</span>
+                        <Home size={14} />
+                      </>
+                    )}
                   </button>
                   <button
                     onClick={handleBackToMenu}
@@ -615,6 +625,9 @@ export default function App() {
                     <p className="text-[11px] text-zinc-400 mt-0.5">
                       ボールが一気に3つに分裂します。フィールド上に複数のボールをキープすることで、ブロックを効率よく崩壊させられます。
                     </p>
+                    <p className="text-[10px] text-blue-400 font-bold mt-1">
+                      ⌛ 効果：即時発動・永続（ボールを落とすまで）
+                    </p>
                   </div>
                 </div>
 
@@ -629,6 +642,9 @@ export default function App() {
                     </h4>
                     <p className="text-[11px] text-zinc-400 mt-0.5">
                       自機パドルの横幅が広がります。ボールの跳ね返し作業が格段にイージーになり、防御能力が大きく向上します。
+                    </p>
+                    <p className="text-[10px] text-emerald-400 font-bold mt-1">
+                      ⌛ 効果時間：約 7.5 秒 (450フレーム)
                     </p>
                   </div>
                 </div>
@@ -645,6 +661,9 @@ export default function App() {
                     <p className="text-[11px] text-zinc-400 mt-0.5">
                       パドル両端に強力なレーザー火器を搭載します。<strong>[Space]キー</strong>または任意の場所を<strong>クリック/長押し</strong>で、弾幕を連射して邪魔なブロックを一網打尽にします。
                     </p>
+                    <p className="text-[10px] text-yellow-400 font-bold mt-1">
+                      ⌛ 効果時間：約 7.5 秒 (450フレーム)
+                    </p>
                   </div>
                 </div>
 
@@ -659,6 +678,9 @@ export default function App() {
                     </h4>
                     <p className="text-[11px] text-zinc-400 mt-0.5">
                       自機に極彩色のスプリング装置を搭載。ボールを反射するとき、華やかなピンクの粒子エフェクトが周囲に弾け、反射ボーナス得点を獲得。
+                    </p>
+                    <p className="text-[10px] text-pink-400 font-bold mt-1">
+                      ⌛ 効果時間：永続（ステージクリアまたはミスするまで）
                     </p>
                   </div>
                 </div>
@@ -675,6 +697,9 @@ export default function App() {
                     <p className="text-[11px] text-zinc-400 mt-0.5">
                       最下部ラインに一度だけ有効なセーフティネット（保護光幕）を設置します。ボールが落下したピンチの際に、緊急救済しボールを上方に打ち返します。
                     </p>
+                    <p className="text-[10px] text-purple-400 font-bold mt-1">
+                      ⌛ 効果：1回使い切り（ボールを1回救助するまで永続保護）
+                    </p>
                   </div>
                 </div>
 
@@ -689,6 +714,9 @@ export default function App() {
                     </h4>
                     <p className="text-[11px] text-zinc-400 mt-0.5">
                       すべての有効なボールの移動スピードが一定時間大幅に減少します。スピードパニックから脱出し、狙いすましたコントロールショットが可能になります。
+                    </p>
+                    <p className="text-[10px] text-cyan-400 font-bold mt-1">
+                      ⌛ 効果：永続（反対スピードアイテム獲得またはミスするまで）
                     </p>
                   </div>
                 </div>
@@ -705,6 +733,9 @@ export default function App() {
                     <p className="text-[11px] text-zinc-400 mt-0.5">
                       プレイヤーのライフ（残機）が 1 回復（最大 5 回まで増殖可能）します。長期戦での安心感を担保する最重要アドバンテージ。
                     </p>
+                    <p className="text-[10px] text-rose-400 font-bold mt-1">
+                      ⌛ 効果：即時発動・永続
+                    </p>
                   </div>
                 </div>
 
@@ -720,6 +751,9 @@ export default function App() {
                     <p className="text-[11px] text-zinc-400 mt-0.5">
                       パドルの横幅が一時的に狭まるバッドステータス。ボールの落下リスクが増えるため、集中した超精密な操作が必要となります。
                     </p>
+                    <p className="text-[10px] text-orange-400 font-bold mt-1">
+                      ⌛ 効果：永続（『パドル拡大』アイテムを獲得するまで）
+                    </p>
                   </div>
                 </div>
 
@@ -733,7 +767,10 @@ export default function App() {
                       ボール加速 (デバフ) <span className="text-[10px] text-zinc-500 font-mono font-normal">FAST BALL</span>
                     </h4>
                     <p className="text-[11px] text-zinc-400 mt-0.5">
-                      すべての有効なボールの移動スピードが高速化します。パドル移動が追いつきにくくなり、極限の状態を強いられるサバイバル・デバフアイテムです。
+                      すべての有効なボール的の移動スピードが高速化します。パドル移動が追いつきにくくなり、極限の状態を強いられるサバイバル・デバフアイテムです。
+                    </p>
+                    <p className="text-[10px] text-red-400 font-bold mt-1">
+                      ⌛ 効果：永続（次の速度変更アイテム獲得またはボール消失まで）
                     </p>
                   </div>
                 </div>
